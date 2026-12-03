@@ -153,6 +153,9 @@ export const dossiers = pgTable("dossiers", {
   /** Le voyageur a saisi un email avant d'abandonner (oui/non, jamais l'adresse) */
   emailRenseigne: boolean("email_renseigne"),
   payeEnLigne: doublePrecision("paye_en_ligne"),
+  /** Point de vente du dossier (ex. VEEPEE) : facturation des ventes Veepee */
+  pointVenteCode: text("point_vente_code"),
+  pointVenteNom: text("point_vente_nom"),
   importId: integer("import_id").references(() => imports.id),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("dossiers_agence_idx").on(t.idAgence), index("dossiers_date_idx").on(t.date)]);

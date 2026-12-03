@@ -15,6 +15,7 @@ const Row = z.object({
   montantOptions: z.number().nullable().optional(), montantAssurance: z.number().nullable().optional(),
   dateConfirmation: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), emailRenseigne: z.boolean().nullable().optional(),
   payeEnLigne: z.number().nullable().optional(),
+  pointVenteCode: z.string().max(100).nullable().optional(), pointVenteNom: z.string().max(200).nullable().optional(),
 });
 const Body = z.object({ rows: z.array(Row).max(10000) });
 

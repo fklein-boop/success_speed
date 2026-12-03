@@ -78,6 +78,13 @@
       "when": 1792677569119,
       "tag": "0010_interlocuteur_digital",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796140163407,
+      "tag": "0011_point_vente",
+      "breakpoints": true
     }
   ]
 }

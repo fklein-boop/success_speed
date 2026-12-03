@@ -4,7 +4,8 @@ import { seedReferentiel } from "@/lib/seed";
 import { createImport, addRows, applyImport } from "@/lib/server/imports";
 import { ajoutsTableProduction, facturationMois, reglagesFacturation } from "@/lib/server/facturation";
 import { ecrireParametre } from "@/lib/server/parametres";
-import { lignesFacture, moisPrecedent, tableEnTexte, texteEnTable, PRODUCTION_DEFAUT, syntheseAgence } from "@/lib/facturation/calcul";
+import { detectColumns } from "@/lib/import/dossiers";
+import { fraisAgence, lignesFacture, moisPrecedent, tableEnTexte, texteEnTable, PRODUCTION_DEFAUT, syntheseAgence } from "@/lib/facturation/calcul";
 import { loadFixture } from "./helpers";
 
 process.env.PGLITE_DIR = "memory";
@@ -102,5 +103,37 @@ describe("Facturation — utilitaires", () => {
       { idAgence: "Z01", producteur: false, pax: 2, origine: "RésaLive", erreurResalive: true, fournisseur: null, total: 100, date: "2026-09-02" },
     ], {});
     expect(s).toMatchObject({ demandes: 3, resaliveKo: 2, resaliveOkPax: 0 });
+  });
+});
+
+describe("Facturation — ventes Veepee", () => {
+  const d = (x: Partial<Parameters<typeof syntheseAgence>[1][number]>) => ({ idAgence: "N03", producteur: false, pax: 2, origine: "RésaLive", erreurResalive: false, fournisseur: "NEWTOUR - 12", total: 1000, date: "2026-11-03", pointVenteCode: "VEEPEE", pointVenteNom: "VEEPEE", ...x });
+  const table = { N03: ["NEWTOUR"], Q08: ["QUARTIER LIBRE"] };
+
+  it("colonnes « Code du PDV » et « Nom du PDV » reconnues", () => {
+    const { mapping } = detectColumns(["IDagence", "Dossier Producteur", "IDresa", "Date de réservation", "Statut du dossier", "Statut d'origine du dossier", "Total du dossier", "Erreur RésaLive", "Code du PDV", "Nom du PDV"]);
+    expect(mapping).toMatchObject({ pointVenteCode: 8, pointVenteNom: 9 });
+  });
+
+  it("autres agences : 0,5 % du montant TTC, hors des lignes habituelles ; RésaLive KO en demande ; producteur jamais facturé", () => {
+    const s = syntheseAgence("N03", [
+      d({}), d({ origine: "Demande de réservation", total: 500, pax: 3 }), d({ origine: "Commande", total: 200, pax: 1 }),
+      d({ erreurResalive: true, pax: 4, total: 9000 }), d({ producteur: true, total: 50000 }), d({ pointVenteCode: null, pointVenteNom: null, total: 800 }),
+    ], table);
+    expect(s).toMatchObject({ veepeePax: 6, veepeeCa: 1700, veepeeAuPax: false, resaliveKo: 4, demandes: 0, prodPax: 2, prodCa: 800 });
+    const l = lignesFacture([s]);
+    expect(l.find((x) => x.code === "veepee")).toMatchObject({ designation: "Fees Résalive (Veepee) (0,5%) - FR", montant: 8.5 });
+    expect(l.find((x) => x.code === "demandes")?.quantite).toBe(4);
+    expect(l.find((x) => x.code === "interne")?.quantite).toBe(2);
+    expect(fraisAgence(s).total).toBeCloseTo(2 + 4 + 8.5);
+  });
+
+  it("Quartier Libre : 2 € par pax sur une ligne Veepee à part", () => {
+    const s = syntheseAgence("Q08", [d({ idAgence: "Q08", pax: 3 }), d({ idAgence: "Q08", pax: 2, fournisseur: "QUARTIER LIBRE" }), d({ idAgence: "Q08", pointVenteNom: null, pointVenteCode: null, fournisseur: "QUARTIER LIBRE" })], table);
+    expect(s).toMatchObject({ veepeeAuPax: true, veepeePax: 5, prodPax: 2 });
+    const l = lignesFacture([s]);
+    expect(l.find((x) => x.code === "veepee-pax")).toMatchObject({ designation: "Fees Résalive (Veepee) - FR", quantite: 5, montant: 10 });
+    expect(l.find((x) => x.code === "interne")?.quantite).toBe(2);
+    expect(l.find((x) => x.code === "veepee")).toBeUndefined();
   });
 });

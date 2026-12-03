@@ -544,3 +544,9 @@ Les propositions sont **rafraîchies à chaque ouverture d'un brouillon** (nouve
 
 ### Facturation — Egyptours.fr (E22), 25/11/2026
 E22 ajoutée à la table de production : les fournisseurs « EGYPTOURS.FR - 1241 » et « EGYPTOURS.FR FLEX - 1242 » sont de la production interne (2 €/pax au lieu de 1 % du CA). Comme la table enregistrée remplace la valeur par défaut, `ajoutsTableProduction` (lancé par `scripts/migrate.ts`) ajoute E22 une seule fois à une table déjà sauvegardée (paramètre témoin `migration_facturation_e22`).
+
+### Facturation — ventes Veepee, 01/12/2026
+- L'export dossiers (onglet « 3. Métriques mensuelles ») apporte les colonnes O « Code du PDV » et P « Nom du PDV », importées dans `dossiers.point_vente_code` / `point_vente_nom` (migration 0011 ; un export sans ces colonnes ne les efface pas).
+- Un dossier non producteur dont le code ou le nom du PDV contient « VEEPEE » est facturé **uniquement** sur la ligne « Fees Résalive (Veepee) - FR », jamais sur les lignes demandes / prod interne / prod externe. Tous les statuts d'origine comptent, sauf RésaLive en erreur, qui reste une demande (0,50 €/pax).
+- Quartier Libre (Q01, Q03, Q07, Q08, Q09 par défaut, réglable) : 2 € par pax. Autres agences : 0,5 % du montant TTC (Total du dossier). Taux et liste dans Facturation → Réglages.
+- Un dossier producteur « oui » n'est jamais facturé.

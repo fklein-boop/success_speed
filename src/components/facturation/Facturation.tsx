@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, Copy, Download, Settings } from "lucide-react";
-import { lignesFacture, libelleMois, tableEnTexte, type TableProduction, type Tarifs } from "@/lib/facturation/calcul";
+import { fraisAgence, lignesFacture, libelleMois, tableEnTexte, type TableProduction, type Tarifs } from "@/lib/facturation/calcul";
 import type { AgenceFacturee } from "@/lib/server/facturation";
 import { FormAdmin } from "@/components/admin/FormAdmin";
 import { reglagesFacturationAction } from "@/app/(app)/facturation/actions";
 
-interface Props { f: { mois: string; debut: string; fin: string; donneesJusquau: string | null; complet: boolean; tarifs: Tarifs; production: TableProduction; agences: AgenceFacturee[] } }
+interface Props { f: { mois: string; debut: string; fin: string; donneesJusquau: string | null; complet: boolean; tarifs: Tarifs; production: TableProduction; veepeeAuPax: string[]; pointVente: boolean; agences: AgenceFacturee[] } }
 
 const eur = (x: number) => x.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const n0 = (x: number) => Math.round(x).toLocaleString("fr-FR");
@@ -29,7 +29,7 @@ export function Facturation({ f }: Props) {
   const basculer = (id: string) => setChoix((s) => { const t = new Set(s); if (t.has(id)) t.delete(id); else t.add(id); return t; });
   const ajouterGroupe = (g: string) => setChoix((s) => new Set([...s, ...f.agences.filter((a) => a.groupe === g).map((a) => a.idAgence)]));
   const texte = [`Facturation ${libelleMois(f.mois)} — ${selection.map((a) => `${a.nom} (${a.idAgence})`).join(", ")}`,
-    ...lignes.map((l) => `${l.designation}\t${l.code === "externe" ? "1" : n0(l.quantite)}\t${l.prixUnitaire.toFixed(2).replace(".", ",")} €\t${l.montant.toFixed(2).replace(".", ",")} € HT${l.detail ? `\n  ${l.detail}` : ""}`),
+    ...lignes.map((l) => `${l.designation}\t${l.code === "externe" || l.code === "veepee" ? "1" : n0(l.quantite)}\t${l.prixUnitaire.toFixed(2).replace(".", ",")} €\t${l.montant.toFixed(2).replace(".", ",")} € HT${l.detail ? `\n  ${l.detail}` : ""}`),
     `Total frais variables : ${total.toFixed(2).replace(".", ",")} € HT`].join("\n");
 
   return (
@@ -39,6 +39,7 @@ export function Facturation({ f }: Props) {
           <input type="month" value={f.mois} max={new Date().toISOString().slice(0, 7)} onChange={(e) => e.target.value && router.push(`/facturation?mois=${e.target.value}`)} className="champ w-auto" />
         </label>
         <span className="text-sm text-gris-texte">Dossiers réservés du {fr(f.debut)} au {fr(f.fin)} · {f.agences.length} compte(s) avec de l&apos;activité</span>
+        {!f.pointVente && f.agences.length > 0 && <span className="text-sm text-gris-texte">Aucun point de vente dans l&apos;export de ce mois : les ventes Veepee ne peuvent pas être isolées.</span>}
         {!f.complet && <span className="inline-flex items-center gap-1 text-sm font-semibold text-rouge-texte"><AlertTriangle size={14} aria-hidden /> Données jusqu&apos;au {f.donneesJusquau ? fr(f.donneesJusquau) : "—"} seulement : importez l&apos;export couvrant tout le mois.</span>}
         <span className="ml-auto flex gap-2">
           <a href={`/api/facturation?mois=${f.mois}`} className="btn-secondaire"><Download size={14} aria-hidden /> Tous les comptes (CSV)</a>
@@ -54,11 +55,16 @@ export function Facturation({ f }: Props) {
               <label className="flex items-center gap-2">Demande / devis (€ par pax)<input name="demande" defaultValue={String(f.tarifs.demande).replace(".", ",")} className="champ w-20" /></label>
               <label className="flex items-center gap-2">RésaLive production interne (€ par pax)<input name="resaliveInterne" defaultValue={String(f.tarifs.resaliveInterne).replace(".", ",")} className="champ w-20" /></label>
               <label className="flex items-center gap-2">RésaLive hors production (% du CA)<input name="resaliveExterne" defaultValue={String(f.tarifs.resaliveExterne * 100).replace(".", ",")} className="champ w-20" /></label>
+              <label className="flex items-center gap-2">Veepee (% du montant TTC)<input name="veepee" defaultValue={String(f.tarifs.veepee * 100).replace(".", ",")} className="champ w-20" /></label>
+              <label className="flex items-center gap-2">Veepee au pax (€ par pax)<input name="veepeePax" defaultValue={String(f.tarifs.veepeePax).replace(".", ",")} className="champ w-20" /></label>
             </div>
+            <label className="mt-3 block text-sm font-semibold">Agences dont les ventes Veepee sont facturées au pax (Quartier Libre), séparées par des virgules
+              <input name="veepeeAuPax" defaultValue={f.veepeeAuPax.join(", ")} className="champ mt-1 font-mono text-xs" />
+            </label>
             <label className="mt-3 block text-sm font-semibold">Table de production : « IDagence ; mot-clé du fournisseur », une ligne par mot-clé (colonnes T:U de la matrice)
               <textarea name="production" rows={8} defaultValue={tableEnTexte(f.production)} className="champ mt-1 font-mono text-xs" />
             </label>
-            <p className="mt-1 text-xs text-gris-texte">Un dossier RésaLive est « production interne » si le nom du fournisseur contient un mot-clé de l&apos;agence. Une agence absente de la table n&apos;a pas de production interne : tout son RésaLive OK est compté hors production.</p>
+            <p className="mt-1 text-xs text-gris-texte">Un dossier vendu sur Veepee (code ou nom du point de vente « VEEPEE ») n&apos;est facturé que sur la ligne Veepee : au pax pour les agences listées, au pourcentage du montant TTC pour les autres. Un RésaLive en erreur reste une demande. Un dossier RésaLive est « production interne » si le nom du fournisseur contient un mot-clé de l&apos;agence. Une agence absente de la table n&apos;a pas de production interne : tout son RésaLive OK est compté hors production.</p>
           </FormAdmin>
         </section>
       )}
@@ -70,13 +76,13 @@ export function Facturation({ f }: Props) {
           {groupesSel.map((g) => <button key={g} className="btn-discret mt-2 text-xs" onClick={() => ajouterGroupe(g)}>+ tous les comptes du groupe « {g} »</button>)}
           <ul className="mt-2 max-h-[60vh] divide-y divide-gris-clair overflow-y-auto">
             {visibles.map((a) => {
-              const fees = (a.demandes + a.resaliveKo) * f.tarifs.demande + a.prodPax * f.tarifs.resaliveInterne + a.horsProdCa * f.tarifs.resaliveExterne;
+              const fees = fraisAgence(a, f.tarifs).total;
               return (
                 <li key={a.idAgence}>
                   <label className="flex cursor-pointer items-center gap-3 py-1.5 text-sm">
                     <input type="checkbox" checked={choix.has(a.idAgence)} onChange={() => basculer(a.idAgence)} />
                     <span className="min-w-0 flex-1"><span className="font-semibold">{a.nom}</span> <span className="text-xs text-gris-texte">{a.idAgence}{a.groupe ? ` · ${a.groupe}` : ""}</span>
-                      <span className="block text-xs text-gris-texte">{n0(a.demandes + a.resaliveKo)} demandes · RésaLive {n0(a.prodPax)} pax prod{a.horsProdCa ? ` · ${eur(a.horsProdCa)} hors prod` : ""}</span></span>
+                      <span className="block text-xs text-gris-texte">{n0(a.demandes + a.resaliveKo)} demandes · RésaLive {n0(a.prodPax)} pax prod{a.horsProdCa ? ` · ${eur(a.horsProdCa)} hors prod` : ""}{a.veepeePax || a.veepeeCa ? ` · Veepee ${n0(a.veepeePax)} pax` : ""}</span></span>
                     <span className="tabular-nums">{eur(fees)}</span>
                   </label>
                 </li>
@@ -100,7 +106,7 @@ export function Facturation({ f }: Props) {
                     {lignes.map((l) => (
                       <tr key={l.code} className="border-t border-gris-clair align-top">
                         <td className="py-2 pr-3"><p className="font-semibold">{l.designation}</p>{l.detail && <p className="text-xs text-gris-texte">{l.detail}</p>}</td>
-                        <td className="py-2 text-right tabular-nums">{l.code === "externe" ? "1" : `${n0(l.quantite)} ${l.unite}`}</td>
+                        <td className="py-2 text-right tabular-nums">{l.code === "externe" || l.code === "veepee" ? "1" : `${n0(l.quantite)} ${l.unite}`}</td>
                         <td className="py-2 text-right tabular-nums">{eur(l.prixUnitaire)}</td>
                         <td className="py-2 text-right font-semibold tabular-nums">{eur(l.montant)}</td>
                       </tr>

@@ -29,6 +29,9 @@ export const CHAMPS = {
   dateConfirmation: { label: "Date de confirmation", requis: false, alias: ["datedeconfirmation", "dateconfirmation"] },
   emailRenseigne: { label: "Email renseigné", requis: false, alias: ["emailrenseigne"] },
   payeEnLigne: { label: "Payé en ligne", requis: false, alias: ["payeenligne", "montantpayeenligne"] },
+  // Point de vente (colonnes O et P « Code du PDV », « Nom du PDV » de l'onglet 3) : sert à la facturation Veepee
+  pointVenteCode: { label: "Code du point de vente", requis: false, alias: ["codedupdv", "codepdv", "codedupointdevente", "codepointdevente"] },
+  pointVenteNom: { label: "Nom du point de vente", requis: false, alias: ["nomdupdv", "nompdv", "nomdupointdevente", "nompointdevente", "pointdevente"] },
 } as const;
 
 export type Champ = keyof typeof CHAMPS;
@@ -57,6 +60,8 @@ export interface DossierImport {
   dateConfirmation?: string | null;
   emailRenseigne?: boolean | null;
   payeEnLigne?: number | null;
+  pointVenteCode?: string | null;
+  pointVenteNom?: string | null;
 }
 
 /** Normalise un nom de colonne : minuscules, sans accents, sans espaces ni ponctuation. */
@@ -202,6 +207,8 @@ export function rowsToDossiers(rows: unknown[][], mapping: Mapping, today = new 
       ...(opt("dateConfirmation") ? { dateConfirmation: parseDate(get(r, "dateConfirmation")) } : {}),
       ...(opt("emailRenseigne") ? { emailRenseigne: str(get(r, "emailRenseigne")) === null ? null : oui(get(r, "emailRenseigne")) } : {}),
       ...(opt("payeEnLigne") ? { payeEnLigne: montant("payeEnLigne") } : {}),
+      ...(opt("pointVenteCode") ? { pointVenteCode: str(get(r, "pointVenteCode"))?.replace(/\.0$/, "") ?? null } : {}),
+      ...(opt("pointVenteNom") ? { pointVenteNom: str(get(r, "pointVenteNom")) } : {}),
     };
     if (out.has(d.idResa)) anomalies.doublons.push(d.idResa);
     if (d.date > today) anomalies.datesFutures.push(d.idResa);
@@ -218,7 +225,7 @@ export function rowsToDossiers(rows: unknown[][], mapping: Mapping, today = new 
   return { dossiers: list, anomalies, periode: { debut, fin } };
 }
 
-const ENRICHIS = ["idProduit", "canal", "montantOptions", "montantAssurance", "dateConfirmation", "emailRenseigne", "payeEnLigne"] as const;
+const ENRICHIS = ["idProduit", "canal", "montantOptions", "montantAssurance", "dateConfirmation", "emailRenseigne", "payeEnLigne", "pointVenteCode", "pointVenteNom"] as const;
 
 /** Champs comparés pour savoir si un dossier connu a changé. */
 export function dossierChanged(a: DossierImport, b: DossierImport): boolean {

@@ -75,6 +75,7 @@ const toImport = (r: typeof dossiers.$inferSelect): DossierImport => ({
   total: r.total, encaisse: r.encaisse, erreurResalive: r.erreurResalive,
   idProduit: r.idProduit, canal: r.canal, montantOptions: r.montantOptions, montantAssurance: r.montantAssurance,
   dateConfirmation: r.dateConfirmation, emailRenseigne: r.emailRenseigne, payeEnLigne: r.payeEnLigne,
+  pointVenteCode: r.pointVenteCode, pointVenteNom: r.pointVenteNom,
 });
 
 async function diffImport(db: DB, importId: number) {
@@ -206,6 +207,7 @@ export async function applyImport(db: DB, importId: number, userId: number | nul
         montantOptions: sql`coalesce(excluded.montant_options, ${dossiers.montantOptions})`, montantAssurance: sql`coalesce(excluded.montant_assurance, ${dossiers.montantAssurance})`,
         dateConfirmation: sql`coalesce(excluded.date_confirmation, ${dossiers.dateConfirmation})`, emailRenseigne: sql`coalesce(excluded.email_renseigne, ${dossiers.emailRenseigne})`,
         payeEnLigne: sql`coalesce(excluded.paye_en_ligne, ${dossiers.payeEnLigne})`,
+        pointVenteCode: sql`coalesce(excluded.point_vente_code, ${dossiers.pointVenteCode})`, pointVenteNom: sql`coalesce(excluded.point_vente_nom, ${dossiers.pointVenteNom})`,
       },
     });
   }
@@ -251,6 +253,7 @@ export async function undoLastImport(db: DB): Promise<{ importId: number; diff: 
         idProduit: sql`excluded.id_produit`, canal: sql`excluded.canal`, montantOptions: sql`excluded.montant_options`,
         montantAssurance: sql`excluded.montant_assurance`, dateConfirmation: sql`excluded.date_confirmation`,
         emailRenseigne: sql`excluded.email_renseigne`, payeEnLigne: sql`excluded.paye_en_ligne`,
+        pointVenteCode: sql`excluded.point_vente_code`, pointVenteNom: sql`excluded.point_vente_nom`,
       },
     });
   }
