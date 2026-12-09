@@ -16,6 +16,22 @@ export function problemeCleIa(cle = process.env.ANTHROPIC_API_KEY): string | nul
 export const iaDisponible = () => problemeCleIa() === null;
 export const modeleIa = () => process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
+/** Erreur de l'API Anthropic traduite pour l'utilisateur (crédit épuisé, clé refusée, surcharge…). */
+export class IaError extends Error {
+  constructor(message: string, public status = 503) { super(message); this.name = "IaError"; }
+}
+export function traduireErreurIa(e: unknown): unknown {
+  if (!(e instanceof Anthropic.APIError)) return e;
+  const brut = `${e.message ?? ""}`;
+  if (/credit balance/i.test(brut)) return new IaError("Crédit Anthropic épuisé : rechargez le compte dans la console Anthropic (Settings → Billing), puis réessayez.");
+  if (e.status === 401 || e.status === 403) return new IaError("Clé Anthropic refusée (révoquée ou invalide) : remplacez ANTHROPIC_API_KEY sur Vercel, puis Redeploy.");
+  if (e.status === 429) return new IaError("Limite d'utilisation Anthropic atteinte : réessayez dans quelques minutes.");
+  if (e.status === 529 || (e.status ?? 0) >= 500) return new IaError("Service Anthropic momentanément indisponible : réessayez dans quelques minutes.");
+  return new IaError(`Erreur Anthropic (${e.status ?? "?"}) : ${brut.slice(0, 200)}`);
+}
+/** Appel à Claude suivi dans « État des services », erreurs traduites. */
+const appel = <T>(f: () => Promise<T>) => suivre("anthropic", f).catch((e) => { throw traduireErreurIa(e); });
+
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), timeout: 90_000, maxRetries: 1 }));
 
@@ -47,7 +63,7 @@ export async function analyserIa<T>(opts: {
   const parDoc = Math.floor(max / Math.max(1, opts.documents.length));
   const docs = opts.documents.map((d) => `<document titre="${echapper(d.titre).replace(/"/g, "'")}"${d.url ? ` url="${d.url}"` : ""}>\n${echapper(d.texte).slice(0, parDoc)}\n</document>`).join("\n\n");
   const { $schema: _ignore, ...inputSchema } = z.toJSONSchema(opts.schema) as Record<string, unknown>;
-  const r = await suivre("anthropic", () => anthropic().messages.create({
+  const r = await appel(() => anthropic().messages.create({
     model: modeleIa(),
     max_tokens: opts.maxTokens ?? 2000,
     system: opts.systeme ?? SYSTEME,
@@ -66,7 +82,7 @@ export async function analyserIa<T>(opts: {
  */
 export async function rechercheIa(question: string): Promise<{ texte: string; sources: string[] }> {
   if (!iaDisponible()) throw new Error("Clé ANTHROPIC_API_KEY absente");
-  const r = await suivre("anthropic", () => anthropic().messages.create({
+  const r = await appel(() => anthropic().messages.create({
     model: modeleIa(),
     max_tokens: 1500,
     system: "Tu es un assistant de voyage. Réponds en français comme tu le ferais pour un internaute, en citant des agences ou sites précis quand c'est pertinent.",
