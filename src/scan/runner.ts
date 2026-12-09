@@ -62,6 +62,8 @@ export async function executerDetecteurs(url: string, opts: ScanOptions = {}): P
   // PageSpeed est lent (20 à 60 s) : on le lance tout de suite en parallèle
   if (liste.some((d) => d.critereId.startsWith("PERF-1"))) void ctx.pagespeed().catch(() => null);
   if (liste.some((d) => d.critereId.startsWith("VIS-0"))) void ctx.place().catch(() => null);
+  // Crawl SEO (environ 90 s, 1 page par seconde) : lancé tôt, il avance pendant les autres contrôles
+  if (liste.some((d) => d.critereId === "VIS-09")) void ctx.crawl().catch(() => null);
 
   const DELAI_CONTROLE_MS = Number(process.env.SCAN_DELAI_CONTROLE_MS ?? 120_000);
   for (const d of liste) {

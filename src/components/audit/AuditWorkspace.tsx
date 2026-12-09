@@ -23,7 +23,7 @@ interface Critere {
   sens: string | null; seuilPlein: number | null; seuilMoitie: number | null; unite: string | null; points: number;
   obligationLegale: boolean; offreSiNon: string | null; questionClient: string | null;
 }
-interface PreuveData { texte: string; periode?: string; source?: string; url?: string; extrait?: string; requete?: string; captureId?: number | null }
+interface PreuveData { texte: string; periode?: string; source?: string; url?: string; extrait?: string; requete?: string; captureId?: number | null; scanRunId?: number; crawl?: unknown }
 interface Proposition { statut: Statut | null; valeur: number | null; texte: string; confiance: string; source?: string; preuve?: PreuveData }
 interface Evaluation {
   id: number; critereId: string; statut: Statut | null; valeur: string | null; source: string | null; confiance: string | null;
@@ -624,6 +624,7 @@ function LiensPreuve({ p }: { p: PreuveData }) {
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gris-texte">
       {p.url && <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-horizon hover:underline">Page vérifiée ↗</a>}
+      {p.crawl && p.scanRunId ? <a href={`/api/scans/${p.scanRunId}/crawl-seo`} className="font-semibold text-horizon hover:underline">Rapport du crawl SEO (CSV)</a> : null}
       {p.captureId && <a href={`/api/scans/captures/${p.captureId}`} target="_blank" rel="noopener noreferrer" className="text-horizon hover:underline">Capture d&apos;écran ↗</a>}
       {p.source && <span>Source : {p.source}{p.periode ? ` — ${p.periode}` : ""}</span>}
       {p.requete && <span className="break-all font-mono">{p.requete.slice(0, 120)}</span>}

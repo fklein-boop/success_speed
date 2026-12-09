@@ -1,6 +1,6 @@
 {
  "version": "v2 — 16/10/2026",
- "total_points": 560,
+ "total_points": 566,
  "statuts": {
   "OUI": 1,
   "PARTIELLEMENT": 0.5,
@@ -160,6 +160,25 @@
    "question_client": null,
    "ligne_grille_v1": null,
    "detection_auto": "Parser le JSON-LD et les microdonnées des 3 premières fiches produits : présence de @type Product, Offer, TouristTrip, Trip ou Event avec prix."
+  },
+  {
+   "id": "VIS-09",
+   "pilier": "Visibilité & présence en ligne",
+   "critere": "Balises SEO des pages : title unique, meta description et H1 sur au moins 80 % des pages, pas de liens internes cassés",
+   "comment_verifier": "Crawl automatique de 80 pages au plus (accueil, échantillon du sitemap, liens internes), rapport CSV par page",
+   "source": "Auto (scan)",
+   "type": "Oui/Non",
+   "sens": null,
+   "seuil_plein": null,
+   "seuil_moitie": null,
+   "unite": null,
+   "points": 6,
+   "obligation_legale": false,
+   "statut_v2": "Nouveau",
+   "offre_si_non": "Audit SEO technique",
+   "question_client": null,
+   "ligne_grille_v1": null,
+   "detection_auto": "Crawl poli (1 page par seconde, même site, hors panier et compte) : title (absent, dupliqué, longueur), meta description, H1, canonical, noindex, attributs alt, liens internes en erreur. Page conforme = title unique + meta description + au moins un H1. OUI si 80 % des pages conformes et moins de 5 liens cassés, PARTIELLEMENT si 50 %, sinon NON."
   },
   {
    "id": "PROD-01",

@@ -3,6 +3,7 @@ import { connect } from "node:tls";
 import { collecterNavigateur, parcourirTunnel, rendrePages, type DonneesNavigateur, type ResultatTunnel } from "./browser";
 import { domaineEnregistrable, recuperer, verifierUrl, type Reponse } from "./fetcher";
 import { liens, texteDe, type Lien } from "./html";
+import { crawler, type RapportCrawl } from "./crawl";
 import { chercherFicheGoogle, type FicheGoogle } from "./places";
 import { suivre } from "@/lib/services/etat";
 import { ficheRendue, ficheStatique, liensFiches, type Fiche } from "./produits";
@@ -68,6 +69,14 @@ export class ScanContext {
 
   private page(r: Reponse): Page {
     return { ...r, texte: texteDe(r.corps), liens: liens(r.corps, r.urlFinale) };
+  }
+
+  /** Crawl SEO (VIS-09), lancé une seule fois et dès le début du scan. */
+  crawl(): Promise<RapportCrawl> {
+    return this.une("crawl", async () => {
+      const a = await this.accueil();
+      return crawler(a);
+    });
   }
 
   /** Récupère une URL du même site (pages légales, robots, sitemap…). null en cas d'échec. */

@@ -2,6 +2,7 @@ import { statutFromSeuil } from "@/lib/audit/score";
 import { liens, metaContent } from "../html";
 import { nonVerifiable, type Detecteur } from "../types";
 import { lienAvis } from "../places";
+import { statutCrawl } from "../crawl";
 
 export const VIS07: Detecteur = {
   critereId: "VIS-07",
@@ -115,5 +116,34 @@ export const VIS03: Detecteur = {
     // L'API Google Places ne renvoie pas les réponses du propriétaire : comptage guidé par le CSM
     const texte = `Fiche trouvée : ${place.note !== null ? `${String(place.note).replace(".", ",")}/5` : "pas de note"} sur ${place.nbAvis} avis.${fermeture(place)} Ouvrez les 10 derniers avis : combien ont une réponse de l'agence ? (Google ne fournit pas les réponses par son API.)`;
     return nonVerifiable(texte, { url: lienAvis(place), texte: `${fichePreuve(place)} ${texte}`, source: "Google Places — lien direct vers les avis" });
+  },
+};
+
+/** VIS-09 : balises SEO sur un échantillon de pages (crawl de 80 pages au plus, 1 par seconde). */
+export const VIS09: Detecteur = {
+  critereId: "VIS-09",
+  libelle: "Balises SEO des pages (crawl)",
+  async run(ctx) {
+    const r = await ctx.crawl();
+    const { statut, part, motif } = statutCrawl(r);
+    const home = await ctx.accueil();
+    if (statut === null) return nonVerifiable(`Crawl SEO : ${motif}.`, { url: home.urlFinale });
+    const principaux = Object.values(r.parCode).filter((x) => x.gravite === "probleme").sort((a, b) => b.n - a.n);
+    const avert = Object.values(r.parCode).filter((x) => x.gravite === "avertissement").sort((a, b) => b.n - a.n).slice(0, 4);
+    const pct = Math.round(part! * 100);
+    const texte = `${r.conformes}/${r.analysees} pages conformes (${pct} %)${r.liensCasses.length ? `, ${r.liensCasses.length} lien(s) interne(s) cassé(s)` : ""}.`
+      + (principaux.length ? ` À corriger : ${principaux.slice(0, 3).map((x) => `${x.libelle.toLowerCase()} (${x.n})`).join(", ")}.` : "");
+    const extrait = [
+      ...principaux.map((x) => `${x.libelle} : ${x.n} page(s)`),
+      ...avert.map((x) => `${x.libelle} : ${x.n} page(s) (avertissement)`),
+      ...r.liensCasses.slice(0, 5).map((l) => `Lien cassé (${l.statut}) : ${l.url}`),
+    ].join("\n");
+    return {
+      statut, valeur: pct, texte, confiance: r.analysees >= 20 ? "haute" : "moyenne",
+      preuve: {
+        texte: `Crawl de ${r.pages.length} page(s) en ${Math.round(r.dureeMs / 1000)} s${r.sourceSitemap ? " (accueil, échantillon du sitemap et liens internes)" : " (accueil et liens internes, pas de sitemap)"}${r.tronque ? ", limité à l'échantillon" : ""}. Une page est conforme si elle a un title unique, une meta description et un H1. Détail par page dans le rapport CSV.`,
+        url: home.urlFinale, extrait, crawl: r,
+      },
+    };
   },
 };

@@ -59,3 +59,29 @@ export async function nettoyageLotD(db: DB, maintenant = new Date()): Promise<{ 
   await logActivity(null, "referentiel_lot_d", "critere", retires.join(","), { audits: tous.length, mentionnes: ids.size, interlocuteurs });
   return { retires, audits: tous.length, interlocuteurs };
 }
+
+/**
+ * Nouveaux critères du référentiel (après l'initialisation) : ajoutés une seule fois à une base existante,
+ * à partir de data/kit/03_criteres.json. Un critère déjà présent (même désactivé depuis) n'est jamais recréé.
+ * Les audits existants ne changent pas de score : un critère sans réponse n'entre pas dans le calcul.
+ */
+export const NOUVEAUX_CRITERES = ["VIS-09"];
+export async function ajouterNouveauxCriteres(db: DB): Promise<string[]> {
+  const { default: json } = await import("../../../data/kit/03_criteres.json");
+  const ajoutes: string[] = [];
+  for (const id of NOUVEAUX_CRITERES) {
+    const [deja] = await db.select({ id: criteres.id, critere: criteres.critere }).from(criteres).where(eq(criteres.id, id)).limit(1);
+    const c = json.criteres.find((x) => x.id === id);
+    if (!c) continue;
+    // Identifiant déjà pris par un critère créé dans l'administration : le scan écrirait au mauvais endroit, on le signale
+    if (deja) { if (deja.critere.slice(0, 20) !== c.critere.slice(0, 20)) console.warn(`ATTENTION : ${id} existe déjà avec un autre libellé (« ${deja.critere} ») : le crawl SEO y serait reporté.`); continue; }
+    await db.insert(criteres).values({
+      id: c.id, version: 1, pilier: c.pilier, critere: c.critere, commentVerifier: c.comment_verifier, source: c.source, type: c.type,
+      sens: c.sens, seuilPlein: c.seuil_plein, seuilMoitie: c.seuil_moitie, unite: c.unite, points: c.points, obligationLegale: c.obligation_legale,
+      offreSiNon: c.offre_si_non, questionClient: c.question_client, ligneGrilleV1: c.ligne_grille_v1, detectionAuto: c.detection_auto,
+    });
+    ajoutes.push(id);
+  }
+  if (ajoutes.length) await logActivity(null, "referentiel_ajout", "critere", ajoutes.join(","), {});
+  return ajoutes;
+}

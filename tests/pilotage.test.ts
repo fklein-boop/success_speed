@@ -57,8 +57,8 @@ describe("Pilotage et administration", () => {
     expect((await loadCriteres(db)).some((x) => x.id === "INN-04")).toBe(false);
     expect((await tousCriteres(db)).find((x) => x.id === "INN-04")?.actif).toBe(false);
     await expect(creerCritere(db, { id: "vis09", pilier: "x", critere: "x", commentVerifier: null, source: "CSM", type: "Oui/Non", sens: null, seuilPlein: null, seuilMoitie: null, unite: null, points: 5, obligationLegale: false, offreSiNon: null, questionClient: null }, admin)).rejects.toThrow(/format/);
-    await creerCritere(db, { id: "VIS-09", pilier: "Visibilité & présence en ligne", critere: "Présence sur les comparateurs de voyages", commentVerifier: null, source: "CSM", type: "Oui/Non", sens: null, seuilPlein: null, seuilMoitie: null, unite: null, points: 5, obligationLegale: false, offreSiNon: null, questionClient: null }, admin);
-    expect((await loadCriteres(db)).find((x) => x.id === "VIS-09")?.version).toBe(1);
+    await creerCritere(db, { id: "VIS-90", pilier: "Visibilité & présence en ligne", critere: "Présence sur les comparateurs de voyages", commentVerifier: null, source: "CSM", type: "Oui/Non", sens: null, seuilPlein: null, seuilMoitie: null, unite: null, points: 5, obligationLegale: false, offreSiNon: null, questionClient: null }, admin);
+    expect((await loadCriteres(db)).find((x) => x.id === "VIS-90")?.version).toBe(1);
   });
 
   it("paramètres surchargeables : empreintes et références légales", async () => {

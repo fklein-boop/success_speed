@@ -550,3 +550,11 @@ E22 ajoutée à la table de production : les fournisseurs « EGYPTOURS.FR - 1241
 - Un dossier non producteur dont le code ou le nom du PDV contient « VEEPEE » est facturé **uniquement** sur la ligne « Fees Résalive (Veepee) - FR », jamais sur les lignes demandes / prod interne / prod externe. Tous les statuts d'origine comptent, sauf RésaLive en erreur, qui reste une demande (0,50 €/pax).
 - Quartier Libre (Q01, Q03, Q07, Q08, Q09 par défaut, réglable) : 2 € par pax. Autres agences : 0,5 % du montant TTC (Total du dossier). Taux et liste dans Facturation → Réglages.
 - Un dossier producteur « oui » n'est jamais facturé.
+
+### Crawl SEO — critère VIS-09, 09/12/2026
+- Nouveau critère **VIS-09 « Balises SEO des pages »** (pilier Visibilité, 6 points, Oui/Non), ajouté une seule fois aux bases existantes par `ajouterNouveauxCriteres` (`scripts/migrate.ts`). Les audits existants ne changent pas de score tant qu'ils ne sont pas rescannés (un critère sans réponse n'entre pas dans le calcul).
+- **Crawl poli** (`src/scan/crawl.ts`) : 80 pages au plus et 90 s (`SCAN_CRAWL_MAX_PAGES`, `SCAN_CRAWL_BUDGET_MS`), 1 requête par seconde (fetcher), même site, jamais panier, compte, tunnel ni formulaire. Moitié des pages tirée du sitemap (pages profondes, réparties), le reste par les liens internes. Lancé dès le début du scan, lu en dernier.
+- **Page conforme** = title présent et unique + meta description + au moins un H1. Avertissements sans pénalité : longueurs (title > 70 ou < 15, description > 170 ou < 50), plusieurs H1, noindex, canonical vers une autre URL, plus de 30 % d'images sans alt, moins de 150 mots.
+- **Statut** : OUI à 80 % de pages conformes, PARTIELLEMENT à 50 %, sinon NON ; 5 liens internes cassés (ou plus de 10 %) plafonnent à PARTIELLEMENT. Non vérifiable sous 3 pages lisibles, ou si plus de la moitié des pages sont vides sans navigateur (site affiché en JavaScript).
+- **Rapport** : une ligne par page + liens cassés, en CSV (`/api/scans/{id}/crawl-seo`), lien dans la preuve du critère.
+- Essais réels : voyagespeirani.com 0/40 conformes (aucune meta description, titles dupliqués), egyptours.fr 26/37, amslav.com 26/68 (H1 absent, confirmé dans un vrai navigateur).

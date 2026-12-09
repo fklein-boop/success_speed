@@ -29,7 +29,7 @@ describe("Lot D — nettoyage du référentiel", () => {
     const actifs = await loadCriteres(db);
     expect(actifs.some((c) => ["REL-01", "REL-02", "REL-03", "SOC-05"].includes(c.id))).toBe(false);
     expect(actifs.some((c) => c.pilier === "Relation client")).toBe(false);
-    expect(actifs).toHaveLength(73);
+    expect(actifs).toHaveLength(74); // 73 + VIS-09 (crawl SEO, 09/12/2026)
     const versions = await db.select().from(criteres).where(eq(criteres.id, "REL-01"));
     expect(versions.map((v) => [v.version, v.actif]).sort()).toEqual([[1, true], [2, false]]);
   });

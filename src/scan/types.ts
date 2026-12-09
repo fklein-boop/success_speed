@@ -16,6 +16,8 @@ export interface Preuve {
   capture?: string;
   requete?: string;
   source?: string;
+  /** VIS-09 : rapport de crawl SEO (pages analysées, liens cassés), exporté en CSV */
+  crawl?: import("./crawl").RapportCrawl;
 }
 
 export interface Resultat {
