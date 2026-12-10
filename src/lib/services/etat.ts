@@ -4,15 +4,16 @@
  * Enregistré dans le paramètre « etat_services » ; sans base (tests, scan isolé), rien n'est écrit.
  * Les succès sont écrits au plus toutes les 5 minutes par processus, pour ne pas multiplier les écritures.
  */
-export type Service = "places" | "pagespeed" | "anthropic" | "resend" | "ga4" | "worker";
+export type Service = "places" | "pagespeed" | "anthropic" | "resend" | "ga4" | "gsc" | "worker";
 export interface EtatService { dernierSucces?: string; dernierEchec?: string; message?: string }
 
 export const SERVICES: { id: Service; nom: string; variable: string; criteres: string }[] = [
   { id: "places", nom: "Google Places", variable: "GOOGLE_PLACES_API_KEY", criteres: "VIS-01, VIS-02, VIS-03 (fiche, note, avis, fermeture)" },
-  { id: "pagespeed", nom: "Google PageSpeed", variable: "GOOGLE_PAGESPEED_API_KEY", criteres: "PERF-10, PERF-11 (sans clé : quota partagé, souvent refusé)" },
+  { id: "pagespeed", nom: "Google PageSpeed", variable: "GOOGLE_PAGESPEED_API_KEY", criteres: "PERF-10, PERF-11, PERF-15 (sans clé : quota partagé, souvent refusé)" },
   { id: "anthropic", nom: "Anthropic (Claude)", variable: "ANTHROPIC_API_KEY", criteres: "LEG-02, LEG-06, PROD-03, PROD-04, INN-01, textes de restitution" },
   { id: "resend", nom: "Resend (emails)", variable: "RESEND_API_KEY", criteres: "liens de connexion, questionnaires, récapitulatif du lundi, restitution" },
   { id: "ga4", nom: "Google Analytics 4", variable: "GA4_CREDENTIALS", criteres: "PERF-04, PERF-07, TRK-01, conversion web" },
+  { id: "gsc", nom: "Google Search Console", variable: "GA4_CREDENTIALS (même compte de service)", criteres: "VIS-11 (indexation, sitemap soumis, trafic organique)" },
   { id: "worker", nom: "Worker de scan (navigateur)", variable: "SCAN_MODE=worker", criteres: "LEG-01, TRK-04, PERF-01, PROD-03, PERF-14, TECH-04 (monitoring), captures" },
 ];
 

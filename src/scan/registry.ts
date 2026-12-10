@@ -2,8 +2,8 @@ import type { Detecteur } from "./types";
 import { TECH01, TECH02, TECH03, TECH04, TECH05, TECH06 } from "./detecteurs/technique";
 import { TRK01, TRK02, TRK03, TRK04, TRK05 } from "./detecteurs/tracking";
 import { LEG01, LEG02, LEG03, LEG04, LEG05, LEG06, LEG07, LEG08, LEG09 } from "./detecteurs/legal-index";
-import { VIS01, VIS02, VIS03, VIS07, VIS09, VIS10 } from "./detecteurs/visibilite";
-import { PERF01, PERF10, PERF11, PERF14 } from "./detecteurs/performance";
+import { VIS01, VIS02, VIS03, VIS07, VIS09, VIS10, VIS11 } from "./detecteurs/visibilite";
+import { PERF01, PERF10, PERF11, PERF14, PERF15 } from "./detecteurs/performance";
 import { PROD03, PROD04, PROD09, VIS08 } from "./detecteurs/produits";
 import { INN01, INN02, INN03, INN05 } from "./detecteurs/innovation";
 
@@ -21,9 +21,9 @@ export const DETECTEURS: Detecteur[] = [
   // Lot 2 — fiches produits et tunnel
   VIS08, PROD03, PROD09, LEG07, LEG03, LEG08, TRK02, PERF14, PERF01, PROD04, INN05,
   // Analyses longues
-  PERF11, PERF10, INN01,
+  PERF11, PERF10, PERF15, INN01,
   // Crawl SEO et GEO : lancé dès le début du scan, ses résultats sont lus en dernier
-  VIS09, VIS07, VIS10,
+  VIS09, VIS07, VIS10, VIS11,
 ];
 
 /** Rescan mensuel léger (cookies, mentions légales, module SpeedResa, certificat, PageSpeed). */

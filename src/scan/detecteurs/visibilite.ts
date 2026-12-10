@@ -3,6 +3,7 @@ import { liens, metaContent } from "../html";
 import { nonVerifiable, type Detecteur } from "../types";
 import { lienAvis } from "../places";
 import { statutCrawl, statutGeo, statutIndexation, ROBOTS_IA_ESSENTIELS } from "../crawl";
+import { JOURS_GSC, statutGsc } from "../gsc";
 
 /** VIS-07 : indexation (robots.txt, noindex) et sitemap présent, déclaré, daté et à jour par rapport aux pages trouvées par le crawl. */
 export const VIS07: Detecteur = {
@@ -159,6 +160,37 @@ export const VIS10: Detecteur = {
         ].join(" "),
         url: llms.present ? llms.url : `${new URL(home.urlFinale).origin}/robots.txt`,
         extrait: [...manques.map((m) => `À faire : ${m}`), ...(llms.present ? llms.anomalies.map((a) => `llms.txt : ${a}`) : [])].join("\n") || undefined,
+      },
+    };
+  },
+};
+
+/** VIS-11 : Google Search Console (indexation de l'accueil, sitemap soumis et lu, trafic organique sur 90 jours vs N-1). */
+export const VIS11: Detecteur = {
+  critereId: "VIS-11",
+  libelle: "Search Console : indexation, sitemap soumis, trafic organique",
+  async run(ctx) {
+    let res;
+    try { res = await ctx.searchConsole(); }
+    catch (e) { return nonVerifiable(`Search Console indisponible : ${e instanceof Error ? e.message.replace(/\.$/, "") : "erreur"}.`, { source: "Google Search Console" }); }
+    if (!res.connecte) return nonVerifiable(res.motif, { source: "Google Search Console" });
+    const r = res.rapport;
+    const { statut, points } = statutGsc(r);
+    const nb = (n: number) => n.toLocaleString("fr-FR");
+    const texte = statut === "OUI" ? `Bonne santé dans Google : ${points.map((p) => p.libelle).join(", ")}.` : `À corriger : ${points.filter((p) => !p.ok).map((p) => p.libelle).join(", ")}.`;
+    return {
+      statut, valeur: r.total.clics, texte, confiance: "haute",
+      preuve: {
+        texte: [
+          `Propriété ${r.propriete}, ${JOURS_GSC} derniers jours (${r.periode.debut} au ${r.periode.fin}) : ${nb(r.total.clics)} clics, ${nb(r.total.impressions)} impressions, CTR ${(r.total.ctr * 100).toFixed(1).replace(".", ",")} %, position moyenne ${r.total.position.toFixed(1).replace(".", ",")}.`,
+          `Même période N-1 : ${nb(r.totalN1.clics)} clics${r.evolution !== null ? ` (${r.evolution >= 0 ? "+" : ""}${r.evolution} %)` : ""}.`,
+          r.partMarque !== null ? `${r.partMarque} % des clics viennent de recherches sur la marque (${r.marques.join(", ")}) : ${r.partMarque > 70 ? "le site est peu trouvé hors marque" : "bonne visibilité hors marque"}.` : "",
+          `${r.opportunites.length} requête(s) hors marque en position 4 à 15 à pousser, ${r.ctrFaible.length} page(s) vues mais peu cliquées. Détail dans le rapport CSV.`,
+        ].filter(Boolean).join(" "),
+        source: "Google Search Console",
+        url: `https://search.google.com/search-console/performance/search-analytics?resource_id=${encodeURIComponent(r.propriete)}`,
+        extrait: [...points.map((p) => `${p.ok ? "✓" : "✗"} ${p.libelle}`), ...r.opportunites.slice(0, 5).map((o) => `À pousser : « ${o.cle} » (position ${o.position.toFixed(1).replace(".", ",")}, ${nb(o.impressions)} impressions)`)].join("\n"),
+        gsc: r,
       },
     };
   },

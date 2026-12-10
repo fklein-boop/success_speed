@@ -7,7 +7,7 @@ export const PERF10: Detecteur = {
   libelle: "Core Web Vitals mobile",
   async run(ctx) {
     let ps;
-    try { ps = await ctx.pagespeed(); } catch (e) { return nonVerifiable(`PageSpeed Insights indisponible : ${e instanceof Error ? e.message : "erreur"}.`, { source: "PageSpeed Insights" }); }
+    try { ps = await ctx.pagespeed(); } catch (e) { return nonVerifiable(`PageSpeed Insights indisponible : ${e instanceof Error ? e.message.replace(/\.$/, "") : "erreur"}.`, { source: "PageSpeed Insights" }); }
     if (!ps) return nonVerifiable("PageSpeed Insights indisponible.");
     const src = { source: "PageSpeed Insights (mobile)", url: `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(ps.url)}&form_factor=mobile` };
     if (ps.terrain) {
@@ -31,13 +31,30 @@ export const PERF11: Detecteur = {
   libelle: "Score PageSpeed mobile",
   async run(ctx) {
     let ps;
-    try { ps = await ctx.pagespeed(); } catch (e) { return nonVerifiable(`PageSpeed Insights indisponible : ${e instanceof Error ? e.message : "erreur"}.`, { source: "PageSpeed Insights" }); }
+    try { ps = await ctx.pagespeed(); } catch (e) { return nonVerifiable(`PageSpeed Insights indisponible : ${e instanceof Error ? e.message.replace(/\.$/, "") : "erreur"}.`, { source: "PageSpeed Insights" }); }
     if (!ps || ps.score === null) return nonVerifiable("Score PageSpeed indisponible.");
     const texte = `Score de performance mobile : ${ps.score}/100 (page d'accueil).`;
     return {
       statut: ps.score >= 70 ? "OUI" : ps.score >= 50 ? "PARTIELLEMENT" : "NON", valeur: ps.score, texte,
       confiance: "haute",
       preuve: { texte: `${texte} La moyenne avec une fiche produit arrive au lot 2.`, source: "PageSpeed Insights (mobile)", url: `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(ps.url)}&form_factor=mobile` },
+    };
+  },
+};
+
+/** PERF-15 : score PageSpeed bureau (seuils plus hauts qu'en mobile : la mesure bureau est bien plus favorable). */
+export const PERF15: Detecteur = {
+  critereId: "PERF-15",
+  libelle: "Score PageSpeed bureau",
+  async run(ctx) {
+    let ps;
+    try { ps = await ctx.pagespeed("desktop"); } catch (e) { return nonVerifiable(`PageSpeed Insights indisponible : ${e instanceof Error ? e.message : "erreur"}`, { source: "PageSpeed Insights" }); }
+    if (!ps || ps.score === null) return nonVerifiable("Score PageSpeed bureau indisponible.");
+    const l = ps.labo;
+    const texte = `Score de performance bureau : ${ps.score}/100 (page d'accueil).`;
+    return {
+      statut: ps.score >= 80 ? "OUI" : ps.score >= 60 ? "PARTIELLEMENT" : "NON", valeur: ps.score, texte, confiance: "haute",
+      preuve: { texte: `${texte} Mesures de laboratoire : LCP ${s(l.lcp)}, TBT ${l.tbt === undefined ? "—" : Math.round(l.tbt)} ms, CLS ${l.cls?.toFixed(2).replace(".", ",") ?? "—"}. Seuils : 80 pour OUI, 60 pour PARTIELLEMENT.`, source: "PageSpeed Insights (bureau)", url: `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(ps.url)}&form_factor=desktop` },
     };
   },
 };

@@ -20,6 +20,7 @@ const configure: Record<Service, () => boolean> = {
   anthropic: () => !problemeCleIa(),
   resend: () => !!process.env.RESEND_API_KEY,
   ga4: () => ga4Configure(),
+  gsc: () => ga4Configure(),
   worker: () => process.env.SCAN_MODE === "worker",
 };
 
@@ -48,7 +49,7 @@ export default async function ServicesPage() {
               const echecRecent = x.dernierEchec && (!x.dernierSucces || x.dernierEchec > x.dernierSucces);
               return (
                 <tr key={s.id} className="border-t border-gris-clair align-top">
-                  <td className="px-3 py-2 font-semibold">{s.nom}{s.id === "ga4" && <Link href="/admin/google-analytics" className="ml-2 text-xs font-normal text-horizon hover:underline">configurer</Link>}</td>
+                  <td className="px-3 py-2 font-semibold">{s.nom}{s.id === "ga4" && <Link href="/admin/google-analytics" className="ml-2 text-xs font-normal text-horizon hover:underline">configurer</Link>}{s.id === "gsc" && <Link href="/admin/search-console" className="ml-2 text-xs font-normal text-horizon hover:underline">voir les sites</Link>}</td>
                   <td className="px-3 py-2 font-mono text-xs">{s.variable}</td>
                   <td className="px-3 py-2">{s.id === "anthropic" && process.env.ANTHROPIC_API_KEY && !ok ? <span className="font-semibold text-rouge-texte">{problemeCleIa()}</span> : ok ? (echecRecent ? <span className="font-semibold text-rouge-texte">Configuré, en erreur</span> : <span className="text-[#0b7a5e]">Configuré</span>) : <span className="font-semibold text-rouge-texte">Non configuré</span>}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{x.dernierSucces ? fmtDateTime(new Date(x.dernierSucces)) : "—"}</td>

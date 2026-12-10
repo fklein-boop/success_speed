@@ -60,7 +60,9 @@ export async function executerDetecteurs(url: string, opts: ScanOptions = {}): P
   }
 
   // PageSpeed est lent (20 à 60 s) : on le lance tout de suite en parallèle
-  if (liste.some((d) => d.critereId.startsWith("PERF-1"))) void ctx.pagespeed().catch(() => null);
+  if (liste.some((d) => ["PERF-10", "PERF-11"].includes(d.critereId))) void ctx.pagespeed("mobile").catch(() => null);
+  if (liste.some((d) => d.critereId === "PERF-15")) void ctx.pagespeed("desktop").catch(() => null);
+  if (liste.some((d) => d.critereId === "VIS-11")) void ctx.searchConsole().catch(() => null);
   if (liste.some((d) => d.critereId.startsWith("VIS-0"))) void ctx.place().catch(() => null);
   // Crawl SEO (environ 90 s, 1 page par seconde) : lancé tôt, il avance pendant les autres contrôles
   if (liste.some((d) => ["VIS-07", "VIS-09", "VIS-10"].includes(d.critereId))) void ctx.crawl().catch(() => null);

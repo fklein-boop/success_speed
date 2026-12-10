@@ -8,6 +8,8 @@ import { chercherFicheGoogle, type FicheGoogle } from "./places";
 import { suivre } from "@/lib/services/etat";
 import { ficheRendue, ficheStatique, liensFiches, type Fiche } from "./produits";
 import { SiteProtegeError, type ScanDonnees } from "./types";
+import { appelPageSpeed, lirePageSpeed } from "./pagespeed";
+import { analyserSearchConsole, type ResultatGsc } from "./gsc";
 
 export interface Page extends Reponse {
   texte: string;
@@ -22,12 +24,8 @@ const MOTIFS_LEGAUX: Record<TypePageLegale, { texte: RegExp; url: RegExp; chemin
   confidentialite: { texte: /confidentialit|donn[ée]es\s+personnelles|vie\s+priv[ée]e|rgpd|privacy/i, url: /confidentialit|donnees[-_]personnelles|vie[-_]privee|rgpd|privacy/i, chemins: ["/politique-de-confidentialite", "/donnees-personnelles"] },
 };
 
-export interface PageSpeed {
-  score: number | null;
-  terrain: { lcp?: number; inp?: number; cls?: number; categorie?: string } | null;
-  labo: { lcp?: number; cls?: number; tbt?: number };
-  url: string;
-}
+export type { PageSpeed } from "./pagespeed";
+import type { PageSpeed } from "./pagespeed";
 
 /** Contexte de scan : chaque ressource est récupérée une seule fois, à la demande. */
 export class ScanContext {
@@ -134,38 +132,20 @@ export class ScanContext {
     return nav?.html ?? (await this.accueil()).corps;
   }
 
-  pagespeed(): Promise<PageSpeed | null> {
-    return this.une("pagespeed", async () => {
+  /** Search Console du site (propriété trouvée automatiquement parmi celles accessibles au compte de service). */
+  searchConsole(): Promise<ResultatGsc> {
+    return this.une("gsc", async () => {
       const home = await this.accueil();
-      const u = new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");
-      u.searchParams.set("url", home.urlFinale);
-      u.searchParams.set("strategy", "mobile");
-      u.searchParams.set("category", "performance");
-      u.searchParams.set("locale", "fr");
-      if (this.opts.pagespeedKey) u.searchParams.set("key", this.opts.pagespeedKey);
-      const res = await suivre("pagespeed", async () => {
-        const r = await fetch(u, { signal: AbortSignal.timeout(110_000) });
-        if (!r.ok) throw new Error(r.status === 429 ? "Quota PageSpeed atteint (clé API à configurer)" : `PageSpeed : erreur ${r.status}`);
-        return r;
-      });
-      const j = await res.json() as {
-        loadingExperience?: { overall_category?: string; metrics?: Record<string, { percentile: number }> };
-        lighthouseResult?: { categories?: { performance?: { score: number | null } }; audits?: Record<string, { numericValue?: number }> };
-      };
-      const m = j.loadingExperience?.metrics;
-      const a = j.lighthouseResult?.audits ?? {};
-      const sc = j.lighthouseResult?.categories?.performance?.score;
-      return {
-        url: home.urlFinale,
-        score: sc === null || sc === undefined ? null : Math.round(sc * 100),
-        terrain: m && (m.LARGEST_CONTENTFUL_PAINT_MS || m.INTERACTION_TO_NEXT_PAINT || m.CUMULATIVE_LAYOUT_SHIFT_SCORE) ? {
-          lcp: m.LARGEST_CONTENTFUL_PAINT_MS?.percentile,
-          inp: m.INTERACTION_TO_NEXT_PAINT?.percentile,
-          cls: m.CUMULATIVE_LAYOUT_SHIFT_SCORE ? m.CUMULATIVE_LAYOUT_SHIFT_SCORE.percentile / 100 : undefined,
-          categorie: j.loadingExperience?.overall_category,
-        } : null,
-        labo: { lcp: a["largest-contentful-paint"]?.numericValue, cls: a["cumulative-layout-shift"]?.numericValue, tbt: a["total-blocking-time"]?.numericValue },
-      };
+      return analyserSearchConsole({ url: home.urlFinale, domaine: this.domaine, nomClient: this.donnees.client?.nom });
+    });
+  }
+
+  /** PageSpeed Insights (Lighthouse + données terrain CrUX) en mobile ou en bureau. Lève une erreur explicite en cas d'échec. */
+  pagespeed(strategie: "mobile" | "desktop" = "mobile"): Promise<PageSpeed | null> {
+    return this.une(`pagespeed:${strategie}`, async () => {
+      const home = await this.accueil();
+      const j = await appelPageSpeed(home.urlFinale, strategie, this.opts.pagespeedKey ?? null);
+      return lirePageSpeed(j, home.urlFinale);
     });
   }
 

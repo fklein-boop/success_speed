@@ -1,6 +1,6 @@
 {
  "version": "v2 — 16/10/2026",
- "total_points": 572,
+ "total_points": 581,
  "statuts": {
   "OUI": 1,
   "PARTIELLEMENT": 0.5,
@@ -198,6 +198,25 @@
    "question_client": null,
    "ligne_grille_v1": null,
    "detection_auto": "NON si robots.txt bloque un robot de recherche IA essentiel (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Googlebot, Bingbot). OUI si aucun n'est bloqué, llms.txt présent et structuré (titre, résumé, sections, liens), Organization / TravelAgency en JSON-LD sur l'accueil et données structurées sur au moins la moitié des pages. Sinon PARTIELLEMENT. Les robots d'entraînement (GPTBot, ClaudeBot, Google-Extended…) sont signalés sans pénalité."
+  },
+  {
+   "id": "VIS-11",
+   "pilier": "Visibilité & présence en ligne",
+   "critere": "Santé dans Google Search Console : page d'accueil indexée, sitemap soumis et lu sans erreur, trafic organique stable ou en hausse sur un an",
+   "comment_verifier": "API Google Search Console (compte de service ajouté en utilisateur « Restreint » sur la propriété) : inspection d'URL, sitemaps soumis, performances de recherche sur 90 jours vs N-1",
+   "source": "Auto (scan)",
+   "type": "Oui/Non",
+   "sens": null,
+   "seuil_plein": null,
+   "seuil_moitie": null,
+   "unite": null,
+   "points": 6,
+   "obligation_legale": false,
+   "statut_v2": "Nouveau",
+   "offre_si_non": "Audit SEO technique",
+   "question_client": null,
+   "ligne_grille_v1": null,
+   "detection_auto": "Propriété trouvée automatiquement (domaine, sinon préfixe d'URL). Trois points : accueil indexé (inspection d'URL, verdict PASS), un sitemap soumis lu par Google depuis moins de 30 jours sans erreur, clics des 90 derniers jours ≥ −15 % sur la même période N-1. OUI si 3, PARTIELLEMENT si 2, sinon NON ; NON si l'accueil n'est pas indexé. Non vérifiable (hors score) si la propriété n'est pas accessible. Rapport CSV : requêtes, pages, part de la marque, opportunités en position 4 à 15, pages à CTR faible."
   },
   {
    "id": "PROD-01",
@@ -635,6 +654,25 @@
    "question_client": "Proposez-vous le paiement en plusieurs fois ?",
    "ligne_grille_v1": null,
    "detection_auto": "Détecter dans le code et les pages de paiement : Alma, Oney, Floa, Klarna, Younited, « paiement en 3 fois / 4 fois / plusieurs fois », Apple Pay, Google Pay, mention d'acompte. Sans aller jusqu'au paiement réel."
+  },
+  {
+   "id": "PERF-15",
+   "pilier": "Performance web & conversion",
+   "critere": "Score PageSpeed bureau",
+   "comment_verifier": "API PageSpeed Insights",
+   "source": "Auto (scan)",
+   "type": "Seuil",
+   "sens": "↑",
+   "seuil_plein": 80,
+   "seuil_moitie": 60,
+   "unite": "score /100",
+   "points": 3,
+   "obligation_legale": false,
+   "statut_v2": "Nouveau",
+   "offre_si_non": "Optimisation performance",
+   "question_client": null,
+   "ligne_grille_v1": null,
+   "detection_auto": "API PageSpeed Insights v5, stratégie bureau (desktop) : lighthouseResult.categories.performance.score × 100 sur la page d'accueil. OUI ≥ 80, PARTIELLEMENT ≥ 60, sinon NON."
   },
   {
    "id": "TRK-01",

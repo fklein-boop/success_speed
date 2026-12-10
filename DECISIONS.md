@@ -569,3 +569,21 @@ E22 ajoutée à la table de production : les fournisseurs « EGYPTOURS.FR - 1241
   - Les robots d'entraînement (GPTBot, ClaudeBot, Google-Extended, CCBot…) sont signalés sans pénalité : les bloquer est un choix de l'agence.
   - llms.txt reste une proposition (llmstxt.org) : utile, sans garantie de lecture.
 - Le rapport CSV du crawl ajoute des sections : sitemap, pages absentes du sitemap, URL à retirer, robots des IA, llms.txt et données structurées.
+
+## PageSpeed bureau (PERF-15) et Google Search Console (VIS-11) (10/12/2026)
+
+- **PageSpeed**
+  - Les appels passent par `src/scan/pagespeed.ts`.
+  - L'erreur exacte de Google est traduite : clé invalide, API non activée, clé restreinte aux sites web ou à des IP, quota, page que Lighthouse ne peut pas charger. Elle apparaît dans la preuve et dans État des services.
+  - Une seule nouvelle tentative, après une erreur passagère (5xx, Lighthouse).
+- **PERF-15** (nouveau, 3 points) : score PageSpeed bureau sur la page d'accueil. OUI ≥ 80, PARTIELLEMENT ≥ 60. Les seuils sont plus hauts qu'en mobile (70/50), car la mesure bureau est plus favorable.
+- **Search Console**
+  - Même compte de service que GA4 (`GA4_CREDENTIALS`), périmètre `webmasters.readonly`. L'API « Google Search Console API » doit être activée dans le projet Google Cloud.
+  - Le compte de service est ajouté en utilisateur « Restreint » sur chaque propriété. La propriété « Domaine » est prise en priorité, sinon le préfixe d'URL du même hôte.
+  - La page Administration → Search Console montre les sites reliés.
+- **VIS-11** (nouveau, 6 points) : trois points sur 90 jours comparés à la même période N-1.
+  - Les trois points : accueil indexé (inspection d'URL), sitemap soumis et lu depuis moins de 30 jours sans erreur, clics ≥ −15 %.
+  - OUI avec 3 points, PARTIELLEMENT avec 2, sinon NON ; toujours NON si l'accueil n'est pas indexé.
+  - Le critère est non vérifiable (hors score) si la propriété n'est pas accessible.
+  - Rapport CSV : requêtes, pages, appareils, part de la marque, opportunités (position 4 à 15, hors marque), pages vues mais peu cliquées, sitemaps, inspections.
+  - Au plus 5 inspections d'URL par scan, pour un quota de 2 000 par jour et par propriété.
