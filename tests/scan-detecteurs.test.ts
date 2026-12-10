@@ -35,6 +35,7 @@ beforeAll(async () => {
     // Les liens absolus « / » des fixtures pointent vers le site courant
     let corps = readFileSync(f, "utf8").replace(/(href|src)="\/(?!\/)/g, `$1="/${site}/`).replace(/Sitemap: \//, `Sitemap: /${site}/`);
     if (chemin === "robots.txt") corps = corps.replace(`Sitemap: /${site}/`, `Sitemap: ${base}/${site}/`);
+    if (chemin === "sitemap.xml") corps = corps.replace(/<loc>\//g, `<loc>${base}/${site}/`).replace(/AUJOURDHUI/g, new Date().toISOString().slice(0, 10));
     res.end(corps);
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));

@@ -1,6 +1,6 @@
 {
  "version": "v2 — 16/10/2026",
- "total_points": 566,
+ "total_points": 572,
  "statuts": {
   "OUI": 1,
   "PARTIELLEMENT": 0.5,
@@ -179,6 +179,25 @@
    "question_client": null,
    "ligne_grille_v1": null,
    "detection_auto": "Crawl poli (1 page par seconde, même site, hors panier et compte) : title (absent, dupliqué, longueur), meta description, H1, canonical, noindex, attributs alt, liens internes en erreur. Page conforme = title unique + meta description + au moins un H1. OUI si 80 % des pages conformes et moins de 5 liens cassés, PARTIELLEMENT si 50 %, sinon NON."
+  },
+  {
+   "id": "VIS-10",
+   "pilier": "Visibilité & présence en ligne",
+   "critere": "Ouverture aux moteurs de réponse IA (GEO) : robots des IA de recherche autorisés, llms.txt présent, données structurées Organization / TravelAgency",
+   "comment_verifier": "Lecture de robots.txt (règles par robot : OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Googlebot, Bingbot…), de /llms.txt et du JSON-LD des pages explorées par le crawl",
+   "source": "Auto (scan)",
+   "type": "Oui/Non",
+   "sens": null,
+   "seuil_plein": null,
+   "seuil_moitie": null,
+   "unite": null,
+   "points": 6,
+   "obligation_legale": false,
+   "statut_v2": "Nouveau",
+   "offre_si_non": "Pack GEO (visibilité dans les IA)",
+   "question_client": null,
+   "ligne_grille_v1": null,
+   "detection_auto": "NON si robots.txt bloque un robot de recherche IA essentiel (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Googlebot, Bingbot). OUI si aucun n'est bloqué, llms.txt présent et structuré (titre, résumé, sections, liens), Organization / TravelAgency en JSON-LD sur l'accueil et données structurées sur au moins la moitié des pages. Sinon PARTIELLEMENT. Les robots d'entraînement (GPTBot, ClaudeBot, Google-Extended…) sont signalés sans pénalité."
   },
   {
    "id": "PROD-01",

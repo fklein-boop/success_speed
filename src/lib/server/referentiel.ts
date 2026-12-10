@@ -65,7 +65,7 @@ export async function nettoyageLotD(db: DB, maintenant = new Date()): Promise<{ 
  * à partir de data/kit/03_criteres.json. Un critère déjà présent (même désactivé depuis) n'est jamais recréé.
  * Les audits existants ne changent pas de score : un critère sans réponse n'entre pas dans le calcul.
  */
-export const NOUVEAUX_CRITERES = ["VIS-09"];
+export const NOUVEAUX_CRITERES = ["VIS-09", "VIS-10"];
 export async function ajouterNouveauxCriteres(db: DB): Promise<string[]> {
   const { default: json } = await import("../../../data/kit/03_criteres.json");
   const ajoutes: string[] = [];

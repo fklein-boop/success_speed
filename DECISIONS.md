@@ -558,3 +558,14 @@ E22 ajoutée à la table de production : les fournisseurs « EGYPTOURS.FR - 1241
 - **Statut** : OUI à 80 % de pages conformes, PARTIELLEMENT à 50 %, sinon NON ; 5 liens internes cassés (ou plus de 10 %) plafonnent à PARTIELLEMENT. Non vérifiable sous 3 pages lisibles, ou si plus de la moitié des pages sont vides sans navigateur (site affiché en JavaScript).
 - **Rapport** : une ligne par page + liens cassés, en CSV (`/api/scans/{id}/crawl-seo`), lien dans la preuve du critère.
 - Essais réels : voyagespeirani.com 0/40 conformes (aucune meta description, titles dupliqués), egyptours.fr 26/37, amslav.com 26/68 (H1 absent, confirmé dans un vrai navigateur).
+
+## SEO technique et GEO : sitemap, robots des IA, llms.txt (10/12/2026)
+
+- Le crawl (VIS-09) lit aussi robots.txt, tout le sitemap (index et sous-sitemaps, 10 fichiers et 50 000 URL au plus), `/llms.txt` et `/llms-full.txt`, et le JSON-LD de chaque page. Notre robot respecte robots.txt : les liens interdits ne sont pas explorés.
+- **VIS-07** (indexation) repose désormais sur le crawl. Il est à OUI seulement si le sitemap est présent, non vide, déclaré dans robots.txt et daté (`<lastmod>` présent, pas toutes identiques, dernière mise à jour il y a moins de 180 jours). Le sitemap doit aussi être complet (au plus 20 % des pages trouvées par les liens absentes, à partir de 5 pages) et propre (au plus 10 % d'URL en erreur, redirigées, en noindex ou canonisées ailleurs, à partir de 5 URL testées ; aucune en http://). Il est à NON si la page d'accueil est en noindex ou si robots.txt bloque tout.
+- **VIS-10** (nouveau, 6 points, « Pack GEO ») : ouverture aux moteurs de réponse IA.
+  - NON si robots.txt bloque OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Googlebot ou Bingbot : le site ne peut alors pas être cité.
+  - OUI s'il y a aussi un llms.txt structuré, une donnée Organization ou TravelAgency sur l'accueil et du JSON-LD sur au moins la moitié des pages ; sinon PARTIELLEMENT.
+  - Les robots d'entraînement (GPTBot, ClaudeBot, Google-Extended, CCBot…) sont signalés sans pénalité : les bloquer est un choix de l'agence.
+  - llms.txt reste une proposition (llmstxt.org) : utile, sans garantie de lecture.
+- Le rapport CSV du crawl ajoute des sections : sitemap, pages absentes du sitemap, URL à retirer, robots des IA, llms.txt et données structurées.

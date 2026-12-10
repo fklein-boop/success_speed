@@ -2,44 +2,30 @@ import { statutFromSeuil } from "@/lib/audit/score";
 import { liens, metaContent } from "../html";
 import { nonVerifiable, type Detecteur } from "../types";
 import { lienAvis } from "../places";
-import { statutCrawl } from "../crawl";
+import { statutCrawl, statutGeo, statutIndexation, ROBOTS_IA_ESSENTIELS } from "../crawl";
 
+/** VIS-07 : indexation (robots.txt, noindex) et sitemap présent, déclaré, daté et à jour par rapport aux pages trouvées par le crawl. */
 export const VIS07: Detecteur = {
   critereId: "VIS-07",
-  libelle: "Indexation : robots.txt, sitemap, noindex",
+  libelle: "Indexation : robots.txt, sitemap à jour, noindex",
   async run(ctx) {
     const home = await ctx.accueil();
-    const origine = new URL(home.urlFinale).origin;
-    const robots = await ctx.get(`${origine}/robots.txt`, "text/plain,*/*");
-    const robotsTxt = robots && !/<html/i.test(robots.corps) ? robots.corps : "";
-    // Blocage global pour tous les robots ?
-    const blocs = robotsTxt.split(/\n(?=\s*user-agent)/i);
-    const bloqueTout = blocs.some((b) => /user-agent:\s*\*/i.test(b) && /^\s*disallow:\s*\/\s*$/im.test(b));
     const metaRobots = metaContent(home.corps, "robots") ?? "";
     const noindex = /noindex/i.test(metaRobots) || /noindex/i.test(home.headers["x-robots-tag"] ?? "");
-    const declares = [...robotsTxt.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]);
-    let sitemapUrl: string | null = null, nbUrls = 0, index = false;
-    for (const u of [...declares, `${origine}/sitemap.xml`, `${origine}/sitemap_index.xml`].slice(0, 4)) {
-      const s = await ctx.get(u, "application/xml,text/xml,*/*");
-      if (!s || !/<(urlset|sitemapindex)/i.test(s.corps)) continue;
-      sitemapUrl = s.urlFinale;
-      index = /<sitemapindex/i.test(s.corps);
-      if (index) {
-        const enfants = [...s.corps.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)].map((m) => m[1]).slice(0, 3);
-        for (const e of enfants) { const c = await ctx.get(e, "application/xml,*/*"); nbUrls += c ? (c.corps.match(/<url>/gi) ?? []).length : 0; }
-      } else nbUrls = (s.corps.match(/<url>/gi) ?? []).length;
-      break;
-    }
-    const texte = [
-      `robots.txt : ${robotsTxt ? (bloqueTout ? "bloque tout le site" : "présent") : "absent"}.`,
-      `Sitemap : ${sitemapUrl ? `${sitemapUrl} (${nbUrls}${index ? "+ " : " "}URL)` : "introuvable"}.`,
-      `Page d'accueil : ${noindex ? "noindex (exclue de Google)" : "indexable"}.`,
-      "Le nombre de pages produits réellement indexées (requête site:) n'est pas vérifié automatiquement.",
-    ].join(" ");
-    const preuve = { texte, url: sitemapUrl ?? `${origine}/robots.txt` };
-    if (noindex || bloqueTout) return { statut: "NON", valeur: nbUrls, texte: noindex ? "La page d'accueil est exclue de Google (noindex)." : "robots.txt bloque l'exploration de tout le site.", confiance: "haute", preuve };
-    if (!sitemapUrl || nbUrls === 0) return { statut: "PARTIELLEMENT", valeur: nbUrls, texte: "Site indexable mais sans sitemap exploitable.", confiance: "haute", preuve };
-    return { statut: "OUI", valeur: nbUrls, texte: `Sitemap présent (${nbUrls}${index ? "+" : ""} URL), site indexable.`, confiance: "moyenne", preuve };
+    const r = await ctx.crawl();
+    const s = r.sitemap!, rb = r.robots!;
+    const { statut, texte } = statutIndexation(r, noindex);
+    const preuve = {
+      texte: [
+        `robots.txt : ${rb.present ? (rb.bloqueTout ? "bloque tout le site" : "présent") : "absent"}${rb.pagesBloqueesGoogle.length ? `, ${rb.pagesBloqueesGoogle.length} lien(s) interne(s) volontairement interdit(s) aux robots (à vérifier)` : ""}.`,
+        `Sitemap : ${s.present ? `${s.url} (${s.nbUrls}${s.partiel ? "+" : ""} URL, ${s.fichiers} fichier(s)), ${s.declareRobots ? "déclaré" : "non déclaré"} dans robots.txt` : "introuvable"}.`,
+        s.present ? `Dernière mise à jour déclarée : ${s.dernierLastmod ? `${s.dernierLastmod.slice(0, 10)} (il y a ${s.ageJours} j)` : "aucune date"}. Couverture : ${s.pagesCrawlees - s.absentesDuSitemap.length}/${s.pagesCrawlees} pages trouvées par les liens sont dans le sitemap ; ${s.urlsObsoletes.length}/${s.urlsTestees} URL du sitemap testées en erreur ou non indexables.` : "",
+        `Page d'accueil : ${noindex ? "noindex (exclue de Google)" : "indexable"}. Détail dans le rapport CSV du crawl (VIS-09).`,
+      ].filter(Boolean).join(" "),
+      url: s.url ?? `${new URL(home.urlFinale).origin}/robots.txt`,
+      extrait: [...s.anomalies, ...s.absentesDuSitemap.slice(0, 3).map((u) => `Absente du sitemap : ${u}`), ...s.urlsObsoletes.slice(0, 3).map((u) => `Dans le sitemap mais ${u.raison} : ${u.url}`)].join("\n") || undefined,
+    };
+    return { statut, valeur: s.nbUrls, texte, confiance: s.partiel ? "moyenne" : "haute", preuve };
   },
 };
 
@@ -143,6 +129,36 @@ export const VIS09: Detecteur = {
       preuve: {
         texte: `Crawl de ${r.pages.length} page(s) en ${Math.round(r.dureeMs / 1000)} s${r.sourceSitemap ? " (accueil, échantillon du sitemap et liens internes)" : " (accueil et liens internes, pas de sitemap)"}${r.tronque ? ", limité à l'échantillon" : ""}. Une page est conforme si elle a un title unique, une meta description et un H1. Détail par page dans le rapport CSV.`,
         url: home.urlFinale, extrait, crawl: r,
+      },
+    };
+  },
+};
+
+/** VIS-10 : ouverture aux moteurs de réponse IA (GEO) : robots des IA autorisés, llms.txt, données structurées. */
+export const VIS10: Detecteur = {
+  critereId: "VIS-10",
+  libelle: "Ouverture aux IA (GEO) : robots.txt, llms.txt, données structurées",
+  async run(ctx) {
+    const r = await ctx.crawl();
+    const home = await ctx.accueil();
+    const rb = r.robots!, llms = r.llms!, ds = r.donneesStructurees!;
+    const { statut, manques } = statutGeo(r);
+    const recherche = rb.robots.filter((x) => x.usage === "recherche"), entr = rb.robots.filter((x) => x.usage === "entrainement");
+    const texte = statut === "OUI" ? "Site ouvert aux IA de recherche, llms.txt présent et données structurées en place."
+      : statut === "NON" ? `${manques[0].charAt(0).toUpperCase()}${manques[0].slice(1)}.`
+      : `Site accessible aux IA de recherche, mais ${manques.join(", ")}.`;
+    return {
+      statut, valeur: null, texte, confiance: "haute",
+      preuve: {
+        texte: [
+          `Robots des IA de recherche autorisés : ${recherche.filter((x) => x.autorise).length}/${recherche.length}${rb.rechercheBloques.length ? ` (bloqués : ${rb.rechercheBloques.join(", ")})` : ""}.`,
+          `Robots d'entraînement bloqués : ${rb.entrainementBloques.length ? rb.entrainementBloques.join(", ") : "aucun"} (choix de l'agence, sans effet sur la citation dans les réponses).`,
+          `llms.txt : ${llms.present ? `présent, ${llms.sections} section(s), ${llms.liensSite} lien(s) vers le site${llms.llmsFull ? ", llms-full.txt présent" : ""}` : "absent"}.`,
+          `Données structurées : ${ds.pagesAvec}/${r.analysees} pages${Object.keys(ds.types).length ? ` (${Object.entries(ds.types).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t]) => t).join(", ")})` : ""} ; Organization / TravelAgency sur l'accueil : ${ds.organisationAccueil ? "oui" : "non"}.`,
+          "Robots essentiels pour être cité : " + ROBOTS_IA_ESSENTIELS.join(", ") + ". llms.txt est une proposition récente, lue par certains assistants : utile, sans garantie. Détail dans le rapport CSV du crawl (VIS-09).",
+        ].join(" "),
+        url: llms.present ? llms.url : `${new URL(home.urlFinale).origin}/robots.txt`,
+        extrait: [...manques.map((m) => `À faire : ${m}`), ...(llms.present ? llms.anomalies.map((a) => `llms.txt : ${a}`) : [])].join("\n") || undefined,
       },
     };
   },
