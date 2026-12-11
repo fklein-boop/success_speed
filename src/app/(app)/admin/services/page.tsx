@@ -9,9 +9,9 @@ import { etatGa4 } from "@/lib/server/ga4";
 import { exportsDisponibles, sourceAbandon } from "@/lib/server/backoffice";
 import { LIBELLES_TYPE, type TypeBackoffice } from "@/lib/import/backoffice";
 import { CRITERES_PAR_EXPORT } from "@/lib/audit/backoffice";
-import { FormAdmin } from "@/components/admin/FormAdmin";
+import { BoutonAction, FormAdmin } from "@/components/admin/FormAdmin";
 import { fmtDateTime } from "@/lib/format";
-import { sourceAbandonAction } from "../actions";
+import { sourceAbandonAction, testerServiceAction } from "../actions";
 import { problemeCleIa } from "@/scan/ia";
 
 const configure: Record<Service, () => boolean> = {
@@ -38,11 +38,11 @@ export default async function ServicesPage() {
   if (dernierNav?.fin && (!e.worker?.dernierSucces || e.worker.dernierSucces < dernierNav.fin.toISOString())) e.worker = { ...e.worker, dernierSucces: dernierNav.fin.toISOString() };
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl text-sm text-gris-texte">Les clés se renseignent dans les variables d&apos;environnement Vercel (Settings → Environment Variables), puis Redeploy. « Dernier succès » et « dernier échec » sont relevés à chaque appel réel (scan, email, synchronisation).</p>
+      <p className="max-w-3xl text-sm text-gris-texte">Les clés se renseignent dans les variables d&apos;environnement Vercel (Settings → Environment Variables), puis Redeploy. « Dernier succès » et « dernier échec » sont relevés à chaque appel réel (scan, email, synchronisation) : un échec ancien reste affiché tant qu&apos;aucun appel n&apos;a réussi depuis. « Tester maintenant » fait un appel réel et minimal (quelques centimes au plus pour Anthropic) et affiche la réponse exacte du fournisseur.</p>
       <section className="carte overflow-x-auto" aria-labelledby="svc-titre">
         <h2 id="svc-titre" className="border-b border-gris-clair p-4 text-lg">Services</h2>
         <table className="w-full text-sm">
-          <thead className="bg-gris-clair/50 text-left text-xs text-gris-texte"><tr>{["Service", "Variable", "État", "Dernier succès", "Dernier échec", "Critères qui en dépendent"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+          <thead className="bg-gris-clair/50 text-left text-xs text-gris-texte"><tr>{["Service", "Variable", "État", "Dernier succès", "Dernier échec", "Critères qui en dépendent", "Test"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
           <tbody>
             {SERVICES.map((s) => {
               const ok = configure[s.id](), x = e[s.id] ?? {};
@@ -55,6 +55,7 @@ export default async function ServicesPage() {
                   <td className="px-3 py-2 whitespace-nowrap">{x.dernierSucces ? fmtDateTime(new Date(x.dernierSucces)) : "—"}</td>
                   <td className="px-3 py-2">{x.dernierEchec ? <><span className="whitespace-nowrap">{fmtDateTime(new Date(x.dernierEchec))}</span><br /><span className="text-xs text-gris-texte">{x.message}</span></> : "—"}</td>
                   <td className="px-3 py-2 text-xs">{s.criteres}</td>
+                  <td className="px-3 py-2">{s.id !== "worker" && <BoutonAction action={testerServiceAction.bind(null, s.id)} label="Tester maintenant" className="btn-discret whitespace-nowrap" />}</td>
                 </tr>
               );
             })}

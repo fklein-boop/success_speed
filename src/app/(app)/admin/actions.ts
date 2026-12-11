@@ -15,6 +15,8 @@ import { enregistrerEquipes } from "@/lib/server/feuille";
 import { lancerCampagneFiabilite, marquerPlateforme } from "@/lib/server/fiabilite";
 import { DEFAULT_METRICS_PARAMS } from "@/lib/metrics/params";
 import { GROUPES_PARAMS, depuisSaisie } from "@/lib/metrics/libelles";
+import { testerService } from "@/lib/server/test-services";
+import type { Service } from "@/lib/services/etat";
 import offresConfig from "../../../../config/offres.json";
 
 type Etat = { ok?: boolean; message?: string; erreur?: string } | null;
@@ -252,4 +254,14 @@ export async function plateformeAction(critereId: string, plateforme: boolean): 
   await recomputeAll(db);
   revalidatePath("/admin/fiabilite");
   return { ok: true, message: `${critereId} ${plateforme ? "marqué « Plateforme » : il ne compte plus dans le score des clients" : "compte de nouveau dans le score"}.` };
+}
+
+// ───────── État des services ─────────
+
+/** Appel réel et minimal au service : le résultat s'affiche et met à jour « dernier succès / dernier échec ». */
+export async function testerServiceAction(id: Service): Promise<Etat> {
+  await admin();
+  const r = await testerService(id);
+  revalidatePath("/admin/services");
+  return r.ok ? { ok: true, message: r.message } : { erreur: r.message };
 }
